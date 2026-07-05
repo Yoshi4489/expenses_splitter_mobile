@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'components/home/home.dart';
+import 'features/dashboard/screens/home_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -17,9 +17,7 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
       initialRoute: '/',
-      routes: {
-        '/': (context) => const HomeScreen(),
-      }
+      routes: {'/': (context) => const HomeScreen()},
     );
   }
 }

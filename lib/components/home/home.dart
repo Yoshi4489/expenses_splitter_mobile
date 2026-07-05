@@ -6,10 +6,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('SplitShare'),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('SplitShare'), elevation: 0),
       body: Column(
         children: [
           Container(
@@ -26,10 +23,22 @@ class HomeScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: const [
-                    Text("You are owed", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-                    Text("You owe", style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold))
+                    Text(
+                      "You are owed",
+                      style: TextStyle(
+                        color: Colors.green,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      "You owe",
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
-                )
+                ),
               ],
             ),
           ),
@@ -43,7 +52,10 @@ class HomeScreen extends StatelessWidget {
                     padding: EdgeInsets.all(12.0),
                     child: Text(
                       "Groups that owe you",
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                   Expanded(
@@ -53,11 +65,14 @@ class HomeScreen extends StatelessWidget {
                         ListTile(
                           leading: Icon(Icons.group),
                           title: Text("Hua Hin Trip"),
-                          trailing: Text("\$50.00", style: TextStyle(color: Colors.green)),
+                          trailing: Text(
+                            "\$50.00",
+                            style: TextStyle(color: Colors.green),
+                          ),
                         ),
                       ],
                     ),
-                  )
+                  ),
                 ],
               ),
             ),
@@ -74,7 +89,10 @@ class HomeScreen extends StatelessWidget {
                     padding: EdgeInsets.all(12.0),
                     child: Text(
                       "Groups that you owe",
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                   // Scrollable list for this section
@@ -85,15 +103,18 @@ class HomeScreen extends StatelessWidget {
                         ListTile(
                           leading: Icon(Icons.home),
                           title: Text("Roommates"),
-                          trailing: Text("\$20.00", style: TextStyle(color: Colors.red)),
+                          trailing: Text(
+                            "\$20.00",
+                            style: TextStyle(color: Colors.red),
+                          ),
                         ),
                       ],
                     ),
-                  )
+                  ),
                 ],
               ),
             ),
-          )
+          ),
         ],
       ),
     );
