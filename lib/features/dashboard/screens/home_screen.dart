@@ -1,3 +1,4 @@
+import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
 import 'package:expenses_splitter/features/dashboard/widgets/balance_summary_card.dart';
 import 'package:expenses_splitter/features/dashboard/widgets/to_pay_summary_card.dart';
 import 'package:expenses_splitter/features/dashboard/widgets/to_receive_summary_card.dart';
@@ -9,13 +10,18 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('SplitShare'), elevation: 0),
-      body: Column(
-        children: [
-          BalanceSummaryCard(),
-          ToReceiveSummaryCard(),
-          ToPaySummaryCard(),
-        ],
+      appBar: DefaultAppBar(),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            BalanceSummaryCard(),
+            SizedBox(height: 16),
+            ToReceiveSummaryCard(),
+            SizedBox(height: 16),
+            ToPaySummaryCard(),
+          ],
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:expenses_splitter/core/routers/app_router.dart';
 import 'package:flutter/material.dart';
 import 'features/dashboard/screens/home_screen.dart';
 
@@ -11,13 +12,12 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Flutter Demo',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      initialRoute: '/',
-      routes: {'/': (context) => const HomeScreen()},
+      routerConfig: router,
     );
   }
 }

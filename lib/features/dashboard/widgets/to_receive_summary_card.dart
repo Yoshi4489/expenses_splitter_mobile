@@ -11,12 +11,9 @@ class ToReceiveSummaryCard extends StatelessWidget {
         color: Colors.green.shade50,
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(12.0),
-              child: Text(
-                "Groups that owe you",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
+            Text(
+              "Groups that owe you",
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             Expanded(
               child: ListView(

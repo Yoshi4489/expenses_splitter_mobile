@@ -11,12 +11,9 @@ class ToPaySummaryCard extends StatelessWidget {
         color: Colors.red.shade50,
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(12.0),
-              child: Text(
-                "Groups that you owe",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
+            Text(
+              "Groups that you owe",
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             // Scrollable list for this section
             Expanded(

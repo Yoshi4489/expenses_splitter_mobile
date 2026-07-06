@@ -7,7 +7,6 @@ class BalanceSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20.0),
       color: Colors.blue.shade50,
       child: Column(
         children: [
