@@ -1,4 +1,5 @@
 import 'package:expenses_splitter/core/routers/app_router.dart';
+import 'package:expenses_splitter/core/themes/app_themes.dart';
 import 'package:flutter/material.dart';
 import 'features/dashboard/screens/home_screen.dart';
 
@@ -13,10 +14,9 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+      theme: AppThemes.lightTheme,
+      darkTheme: AppThemes.darkTheme,
+      themeMode: ThemeMode.system,
       routerConfig: router,
     );
   }

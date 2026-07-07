@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class DefaultAppBar extends StatelessWidget implements PreferredSizeWidget {
   const DefaultAppBar({super.key});
@@ -8,8 +9,24 @@ class DefaultAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+
     return AppBar(
-      title: Text("SplitShare"),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      systemOverlayStyle: theme.brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light // White icons for dark mode
+          : SystemUiOverlayStyle.dark, // Dark icons for light mode
+      title: Text(
+        "SplitShare",
+        style: textTheme.bodyLarge?.copyWith(
+          color: colorScheme.primary,
+          fontWeight: FontWeight.bold,
+          fontSize: 20,
+        ),
+      ),
       centerTitle: true,
     );
   }

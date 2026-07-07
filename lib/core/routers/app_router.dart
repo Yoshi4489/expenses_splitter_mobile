@@ -1,5 +1,5 @@
-import 'package:expenses_splitter/components/home/home.dart';
 import 'package:expenses_splitter/features/auth/screens/sign_in_screen.dart';
+import 'package:expenses_splitter/features/dashboard/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 

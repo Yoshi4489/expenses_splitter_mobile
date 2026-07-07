@@ -10,17 +10,29 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: DefaultAppBar(),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            BalanceSummaryCard(),
-            SizedBox(height: 16),
-            ToReceiveSummaryCard(),
-            SizedBox(height: 16),
-            ToPaySummaryCard(),
-          ],
+      appBar: const DefaultAppBar(),
+      // 1. Replaced the invalid 'widget(' with 'SafeArea('
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: const [
+              BalanceSummaryCard(),
+              SizedBox(height: 16),
+
+              // 2. Wrap these cards in Expanded!
+              // This tells Flutter: "Stretch this to fill the rest of the page"
+              Expanded(
+                child: ToReceiveSummaryCard(),
+              ),
+              SizedBox(height: 16),
+
+              // 3. Wrapping the second one in Expanded splits the remaining screen 50/50
+              Expanded(
+                child: ToPaySummaryCard(),
+              ),
+            ],
+          ),
         ),
       ),
     );

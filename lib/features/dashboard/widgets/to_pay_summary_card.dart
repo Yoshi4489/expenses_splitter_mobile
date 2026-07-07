@@ -5,34 +5,62 @@ class ToPaySummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        width: double.infinity,
-        color: Colors.red.shade50,
-        child: Column(
-          children: [
-            Text(
-              "Groups that you owe",
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            // Scrollable list for this section
-            Expanded(
-              child: ListView(
-                children: const [
-                  // Example data
-                  ListTile(
-                    leading: Icon(Icons.home),
-                    title: Text("Roommates"),
-                    trailing: Text(
-                      "\$20.00",
-                      style: TextStyle(color: Colors.red),
+    // 1. Grab the current theme
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: colorScheme.surface, // Dynamic white/slate background
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, // Aligns header to the left
+        children: [
+          Text(
+            "Groups that you owe",
+            style: textTheme.titleMedium, // Dynamic typography
+          ),
+          const SizedBox(height: 12),
+
+          // 2. Expanded stays here so the ListView can scroll within the card
+          Expanded(
+            child: ListView(
+              children: [
+                // Example data
+                ListTile(
+                  contentPadding: EdgeInsets.zero, // Aligns flush with the title
+                  leading: CircleAvatar(
+                    // Gives the icon a nice tinted background using your Tertiary color
+                    backgroundColor: colorScheme.error.withOpacity(0.15),
+                    child: Icon(Icons.home, color: colorScheme.error),
+                  ),
+                  title: Text(
+                    "Roommates",
+                    style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  trailing: Text(
+                    "\$20.00",
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: colorScheme.error, // Uses your red/rose theme color
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

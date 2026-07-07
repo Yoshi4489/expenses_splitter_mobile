@@ -32,6 +32,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
 
   @override
   Widget build(BuildContext context) {
+    // 1. Grab the current theme (Light or Dark mode)
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -39,10 +44,9 @@ class _CustomTextFieldState extends State<CustomTextField> {
         // The Label
         Text(
           widget.label,
-          style: const TextStyle(
-            fontSize: 15,
+          // 2. Dynamic text styling using the theme's font
+          style: textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w700,
-            color: Color(0xFF163E5E), // Dark slate/blue color from the image
             letterSpacing: 0.5,
           ),
         ),
@@ -52,23 +56,20 @@ class _CustomTextFieldState extends State<CustomTextField> {
         TextFormField(
           controller: widget.controller,
           obscureText: _obscureText,
-          style: const TextStyle(
-            color: Color(0xFF163E5E),
-            fontSize: 16,
-          ),
+          style: textTheme.bodyLarge, // Standard text sizing
+
           decoration: InputDecoration(
             hintText: widget.hintText,
-            hintStyle: const TextStyle(
-              color: Color(0xFF7A93A6), // Muted greyish-blue hint color
-              fontSize: 16,
+            hintStyle: textTheme.bodyLarge?.copyWith(
+              color: colorScheme.onSurface.withOpacity(0.5), // Faded hint text
             ),
 
             // The Prefix Icon
             prefixIcon: Padding(
               padding: const EdgeInsets.only(left: 12.0, right: 8.0),
               child: IconTheme(
-                data: const IconThemeData(
-                  color: Color(0xFF537A7A), // Dark teal tone matching the image
+                data: IconThemeData(
+                  color: colorScheme.primary, // Uses your Teal primary color
                   size: 22,
                 ),
                 child: widget.prefixIcon,
@@ -84,7 +85,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 ? IconButton(
               icon: Icon(
                 _obscureText ? Icons.visibility_off : Icons.visibility,
-                color: const Color(0xFF7A93A6),
+                color: colorScheme.onSurface.withOpacity(0.5),
                 size: 20,
               ),
               onPressed: () {
@@ -104,8 +105,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
             // Border when the field is NOT focused
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8.0),
-              borderSide: const BorderSide(
-                color: Color(0xFF9EB5AA), // Sage green/teal border color
+              borderSide: BorderSide(
+                color: colorScheme.onSurface.withOpacity(0.2), // Subtle border
                 width: 1.0,
               ),
             ),
@@ -113,8 +114,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
             // Border when the user taps on the field
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8.0),
-              borderSide: const BorderSide(
-                color: Color(0xFF537A7A), // Slightly darker teal on focus
+              borderSide: BorderSide(
+                color: colorScheme.primary, // Highlights Teal when typing
                 width: 1.5,
               ),
             ),
