@@ -2,6 +2,7 @@ import 'package:expenses_splitter/core/widgets/custom_text_field.dart';
 import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:go_router/go_router.dart';
 
 class SignInScreen extends StatelessWidget {
   const SignInScreen({super.key});
@@ -17,7 +18,9 @@ class SignInScreen extends StatelessWidget {
       appBar: const DefaultAppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0), // Slightly bumped up padding for modern feel
+          padding: const EdgeInsets.all(
+            24.0,
+          ), // Slightly bumped up padding for modern feel
           child: Column(
             // CrossAxisAlignment.stretch forces the ElevatedButton to be full-width
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -25,10 +28,7 @@ class SignInScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               // 1. Themed Header
-              Text(
-                "Welcome Back!",
-                style: textTheme.headlineLarge,
-              ),
+              Text("Welcome Back!", style: textTheme.headlineLarge),
               const SizedBox(height: 8),
 
               // 2. Themed Subtitle (slightly faded)
@@ -64,7 +64,8 @@ class SignInScreen extends StatelessWidget {
                     // TODO: Route to Forgot Password
                   },
                   style: TextButton.styleFrom(
-                    foregroundColor: colorScheme.primary, // Matches your Teal theme
+                    foregroundColor:
+                        colorScheme.primary, // Matches your Teal theme
                     padding: EdgeInsets.zero,
                   ),
                   child: Text(
@@ -75,7 +76,7 @@ class SignInScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
 
               // 5. Submit Button (Automatically uses elevatedButtonTheme)
               ElevatedButton(
@@ -84,26 +85,19 @@ class SignInScreen extends StatelessWidget {
                 },
                 child: const Text("Log In"),
               ),
-              const SizedBox(height: 32),
 
               // 6. Navigate to Sign Up
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    "Don't have an account? ",
-                    style: textTheme.bodyMedium,
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      // TODO: Route to Sign Up Screen
+                  const Text("Don't have an account? "),
+                  TextButton(
+                    onPressed: () {
+                      GoRouter.of(context).pushNamed("sign-up");
                     },
-                    child: Text(
+                    child: const Text(
                       "Sign Up",
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
