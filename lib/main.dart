@@ -1,9 +1,15 @@
 import 'package:expenses_splitter/core/routers/app_router.dart';
 import 'package:expenses_splitter/core/themes/app_themes.dart';
 import 'package:flutter/material.dart';
-import 'features/dashboard/screens/home_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+      url: 'https://jlocjqzqfpbwjxmockym.supabase.co',
+      publishableKey: 'sb_publishable_qoeZVAn2XBlxJofg2O0JNg_MMk2ZyI0',
+  );
   runApp(const MyApp());
 }
 
