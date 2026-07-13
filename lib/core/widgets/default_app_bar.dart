@@ -6,11 +6,13 @@ class DefaultAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.title = 'SplitShare',
     this.showBackButton = true,
+    this.leading,
     this.actions,
   });
 
   final String title;
   final bool showBackButton;
+  final Widget? leading;
   final List<Widget>? actions;
 
   @override
@@ -25,6 +27,7 @@ class DefaultAppBar extends StatelessWidget implements PreferredSizeWidget {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       automaticallyImplyLeading: showBackButton,
+      leading: leading,
       systemOverlayStyle: theme.brightness == Brightness.dark
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,

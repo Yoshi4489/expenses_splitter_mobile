@@ -7,6 +7,7 @@ import 'package:expenses_splitter/features/dashboard/widgets/to_pay_summary_card
 import 'package:expenses_splitter/features/dashboard/widgets/to_receive_summary_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -29,6 +30,11 @@ class HomeScreen extends ConsumerWidget {
         showBackButton: false,
         actions: [
           IconButton(
+            tooltip: 'Your groups',
+            onPressed: () => context.pushNamed('groups'),
+            icon: const Icon(Icons.groups_outlined),
+          ),
+          IconButton(
             tooltip: 'Log out',
             onPressed: authState.isLoading
                 ? null
@@ -36,6 +42,11 @@ class HomeScreen extends ConsumerWidget {
             icon: const Icon(Icons.logout),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.pushNamed('create-group'),
+        icon: const Icon(Icons.group_add_outlined),
+        label: const Text('Create group'),
       ),
       body: SafeArea(
         child: Padding(

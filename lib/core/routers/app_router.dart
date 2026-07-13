@@ -4,6 +4,10 @@ import 'package:expenses_splitter/features/auth/data/auth_repository.dart';
 import 'package:expenses_splitter/features/auth/screens/sign_in_screen.dart';
 import 'package:expenses_splitter/features/auth/screens/sign_up_screen.dart';
 import 'package:expenses_splitter/features/dashboard/screens/home_screen.dart';
+import 'package:expenses_splitter/features/expenses/screens/add_expense_screen.dart';
+import 'package:expenses_splitter/features/groups/screens/create_group_screen.dart';
+import 'package:expenses_splitter/features/groups/screens/group_detail_screen.dart';
+import 'package:expenses_splitter/features/groups/screens/my_groups_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,6 +74,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/sign-up',
         name: 'sign-up',
         builder: (context, state) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: '/groups',
+        name: 'groups',
+        builder: (context, state) => const MyGroupsScreen(),
+      ),
+      GoRoute(
+        path: '/groups/create',
+        name: 'create-group',
+        builder: (context, state) => const CreateGroupScreen(),
+      ),
+      GoRoute(
+        path: '/groups/:groupId',
+        name: 'group-detail',
+        builder: (context, state) =>
+            GroupDetailScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/expenses/new',
+        name: 'add-expense',
+        builder: (context, state) =>
+            AddExpenseScreen(groupId: state.pathParameters['groupId']!),
       ),
     ],
   );
