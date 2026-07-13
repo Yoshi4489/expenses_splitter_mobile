@@ -14,12 +14,15 @@ class BalanceSummaryCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20.0), // Added padding for breathing room
       decoration: BoxDecoration(
-        color: colorScheme.surface, // Uses White in Light mode, Slate in Dark mode
-        borderRadius: BorderRadius.circular(12), // Rounded corners matching your design system
+        color:
+            colorScheme.surface, // Uses White in Light mode, Slate in Dark mode
+        borderRadius: BorderRadius.circular(
+          12,
+        ), // Rounded corners matching your design system
         boxShadow: [
           // A soft shadow to lift it off the background
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -28,10 +31,7 @@ class BalanceSummaryCard extends StatelessWidget {
       child: Column(
         children: [
           // 2. Use the Headline typography for the title
-          Text(
-            "Total balance",
-            style: textTheme.titleLarge,
-          ),
+          Text("Total balance", style: textTheme.titleLarge),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,

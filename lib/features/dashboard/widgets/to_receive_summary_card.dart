@@ -18,14 +18,15 @@ class ToReceiveSummaryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, // Aligns header to the left
+        crossAxisAlignment:
+            CrossAxisAlignment.start, // Aligns header to the left
         children: [
           Text(
             "Groups that owe you",
@@ -39,20 +40,26 @@ class ToReceiveSummaryCard extends StatelessWidget {
               children: [
                 // Example data
                 ListTile(
-                  contentPadding: EdgeInsets.zero, // Aligns flush with the title
+                  contentPadding:
+                      EdgeInsets.zero, // Aligns flush with the title
                   leading: CircleAvatar(
                     // Gives the icon a nice tinted background using your Primary Teal color
-                    backgroundColor: colorScheme.primary.withOpacity(0.15),
+                    backgroundColor: colorScheme.primary.withValues(
+                      alpha: 0.15,
+                    ),
                     child: Icon(Icons.group, color: colorScheme.primary),
                   ),
                   title: Text(
                     "Hua Hin Trip",
-                    style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    style: textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   trailing: Text(
                     "\$50.00",
                     style: textTheme.bodyLarge?.copyWith(
-                      color: colorScheme.primary, // Uses your teal theme color for positive money
+                      color: colorScheme
+                          .primary, // Uses your teal theme color for positive money
                       fontWeight: FontWeight.bold,
                     ),
                   ),

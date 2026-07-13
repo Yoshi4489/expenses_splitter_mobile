@@ -1,25 +1,31 @@
+import 'package:expenses_splitter/core/config/supabase_config.dart';
 import 'package:expenses_splitter/core/routers/app_router.dart';
 import 'package:expenses_splitter/core/themes/app_themes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Supabase.initialize(
-      url: 'https://jlocjqzqfpbwjxmockym.supabase.co',
-      publishableKey: 'sb_publishable_qoeZVAn2XBlxJofg2O0JNg_MMk2ZyI0',
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
   );
-  runApp(const MyApp());
+
+  runApp(const ProviderScope(child: SplitShareApp()));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SplitShareApp extends ConsumerWidget {
+  const SplitShareApp({super.key});
 
-  // This widget is the root of your application.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(appRouterProvider);
+
     return MaterialApp.router(
+      title: 'SplitShare',
+      debugShowCheckedModeBanner: false,
       theme: AppThemes.lightTheme,
       darkTheme: AppThemes.darkTheme,
       themeMode: ThemeMode.system,

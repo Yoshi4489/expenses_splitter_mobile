@@ -1,32 +1,76 @@
+import 'dart:async';
+
+import 'package:expenses_splitter/features/auth/data/auth_repository.dart';
 import 'package:expenses_splitter/features/auth/screens/sign_in_screen.dart';
 import 'package:expenses_splitter/features/auth/screens/sign_up_screen.dart';
 import 'package:expenses_splitter/features/dashboard/screens/home_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-final router = GoRouter(
-  initialLocation: "/sign-in",
-  routes: [
-    GoRoute(
-      path: "/",
-      name: "dashboard",
-      builder: (BuildContext context, GoRouterState state) {
-        return HomeScreen();
+String? authRedirect({
+  required bool isSignedIn,
+  required String matchedLocation,
+}) {
+  final isAuthRoute =
+      matchedLocation == '/sign-in' || matchedLocation == '/sign-up';
+
+  if (!isSignedIn && !isAuthRoute) return '/sign-in';
+  if (isSignedIn && isAuthRoute) return '/';
+  return null;
+}
+
+class AuthRefreshNotifier extends ChangeNotifier {
+  AuthRefreshNotifier(Stream<AuthState> authStateChanges) {
+    _subscription = authStateChanges.listen(
+      (_) => notifyListeners(),
+      onError: (Object error, StackTrace stackTrace) {
+        // An offline token refresh must not crash the app. The existing session
+        // remains the source of truth until Supabase emits another auth event.
       },
-    ),
-    GoRoute(
-      path: "/sign-in",
-      name: "sign-in",
-      builder: (BuildContext context, GoRouterState state) {
-        return SignInScreen();
-      },
-    ),
-    GoRoute(
-      path: "/sign-up",
-      name: "sign-up",
-      builder: (BuildContext context, GoRouterState state) {
-        return SignUpScreen();
-      },
-    ),
-  ],
-);
+    );
+  }
+
+  late final StreamSubscription<AuthState> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final authRepository = ref.watch(authRepositoryProvider);
+  final refreshNotifier = AuthRefreshNotifier(authRepository.authStateChanges);
+  ref.onDispose(refreshNotifier.dispose);
+
+  return GoRouter(
+    initialLocation: '/',
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      return authRedirect(
+        isSignedIn: authRepository.currentUser != null,
+        matchedLocation: state.matchedLocation,
+      );
+    },
+    routes: [
+      GoRoute(
+        path: '/',
+        name: 'dashboard',
+        builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: '/sign-in',
+        name: 'sign-in',
+        builder: (context, state) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: '/sign-up',
+        name: 'sign-up',
+        builder: (context, state) => const SignUpScreen(),
+      ),
+    ],
+  );
+});

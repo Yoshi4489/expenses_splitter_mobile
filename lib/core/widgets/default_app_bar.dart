@@ -2,7 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class DefaultAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const DefaultAppBar({super.key});
+  const DefaultAppBar({
+    super.key,
+    this.title = 'SplitShare',
+    this.showBackButton = true,
+    this.actions,
+  });
+
+  final String title;
+  final bool showBackButton;
+  final List<Widget>? actions;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -10,24 +19,24 @@ class DefaultAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
 
     return AppBar(
-      backgroundColor: Colors.transparent,
+      backgroundColor: theme.colorScheme.surface,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      automaticallyImplyLeading: showBackButton,
       systemOverlayStyle: theme.brightness == Brightness.dark
-          ? SystemUiOverlayStyle.light // White icons for dark mode
-          : SystemUiOverlayStyle.dark, // Dark icons for light mode
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       title: Text(
-        "SplitShare",
-        style: textTheme.bodyLarge?.copyWith(
-          color: colorScheme.primary,
-          fontWeight: FontWeight.bold,
-          fontSize: 20,
+        title,
+        style: theme.textTheme.titleLarge?.copyWith(
+          color: theme.colorScheme.primary,
+          fontWeight: FontWeight.w700,
         ),
       ),
       centerTitle: true,
+      actions: actions,
     );
   }
 }
