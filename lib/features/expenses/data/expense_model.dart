@@ -66,6 +66,7 @@ class ExpenseModel {
     required this.expenseDate,
     required this.createdBy,
     required this.createdAt,
+    this.receiptPath,
   });
 
   final String id;
@@ -77,6 +78,7 @@ class ExpenseModel {
   final DateTime expenseDate;
   final String createdBy;
   final DateTime createdAt;
+  final String? receiptPath;
 
   factory ExpenseModel.fromJson(Map<String, dynamic> json) {
     return ExpenseModel(
@@ -92,6 +94,7 @@ class ExpenseModel {
       expenseDate: DateTime.parse(json['expense_date'] as String),
       createdBy: json['created_by'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
+      receiptPath: json['receipt_path'] as String?,
     );
   }
 }

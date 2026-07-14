@@ -2,6 +2,7 @@ import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
 import 'package:expenses_splitter/features/auth/data/profile_model.dart';
 import 'package:expenses_splitter/features/groups/data/group_detail_model.dart';
 import 'package:expenses_splitter/features/groups/data/group_repository.dart';
+import 'package:expenses_splitter/features/settlements/domain/settlement_simplifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,7 +28,21 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
     };
 
     return Scaffold(
-      appBar: DefaultAppBar(title: title),
+      appBar: DefaultAppBar(
+        title: title,
+        actions: detail is AsyncData<GroupDetailModel>
+            ? [
+                IconButton(
+                  tooltip: 'Group settings',
+                  onPressed: () => context.pushNamed(
+                    'group-settings',
+                    pathParameters: {'groupId': widget.groupId},
+                  ),
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              ]
+            : null,
+      ),
       floatingActionButton: detail is AsyncData<GroupDetailModel>
           ? FloatingActionButton.extended(
               key: const Key('addExpense'),
@@ -78,6 +93,18 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
               balance.amount > 0.005,
         )
         .toList(growable: false);
+    final balancesByUser = {
+      for (final balance in detail.memberBalances)
+        balance.member.profile.id: balance.amount,
+    };
+    final settlementSuggestions = simplifySettlements(balancesByUser);
+    final membersById = {
+      for (final member in detail.members) member.profile.id: member,
+    };
+    final currentMembership = membersById[detail.currentUserId];
+    final canRecordForOthers =
+        currentMembership?.role == 'owner' ||
+        currentMembership?.role == 'admin';
 
     return RefreshIndicator(
       onRefresh: () => ref.refresh(groupDetailProvider(widget.groupId).future),
@@ -131,6 +158,68 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
             members: owedMembers,
             positive: false,
           ),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Suggested payments',
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.pushNamed(
+                  'settlement-history',
+                  pathParameters: {'groupId': widget.groupId},
+                ),
+                child: const Text('History'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (settlementSuggestions.isEmpty)
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.check_circle_outline),
+                title: Text('No payments needed'),
+                subtitle: Text('Everyone is settled up.'),
+              ),
+            )
+          else
+            ...settlementSuggestions.map((suggestion) {
+              final payer = membersById[suggestion.payerId];
+              final receiver = membersById[suggestion.receiverId];
+              if (payer == null || receiver == null) {
+                return const SizedBox.shrink();
+              }
+              final canRecord =
+                  suggestion.payerId == detail.currentUserId ||
+                  canRecordForOthers;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _SuggestedPaymentCard(
+                  payerName: payer.profile.id == detail.currentUserId
+                      ? 'You'
+                      : payer.profile.fullName ?? payer.profile.username,
+                  receiverName: receiver.profile.id == detail.currentUserId
+                      ? 'you'
+                      : receiver.profile.fullName ?? receiver.profile.username,
+                  currencyCode: detail.group.currencyCode,
+                  amount: suggestion.amount,
+                  onRecord: canRecord
+                      ? () => context.pushNamed(
+                          'record-settlement',
+                          pathParameters: {'groupId': widget.groupId},
+                          queryParameters: {
+                            'payerId': suggestion.payerId,
+                            'receiverId': suggestion.receiverId,
+                            'amount': suggestion.amount.toStringAsFixed(2),
+                          },
+                        )
+                      : null,
+                ),
+              );
+            }),
           if (categories.isNotEmpty) ...[
             const SizedBox(height: 20),
             SingleChildScrollView(
@@ -264,6 +353,36 @@ class _MemberBalanceCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SuggestedPaymentCard extends StatelessWidget {
+  const _SuggestedPaymentCard({
+    required this.payerName,
+    required this.receiverName,
+    required this.currencyCode,
+    required this.amount,
+    required this.onRecord,
+  });
+
+  final String payerName;
+  final String receiverName;
+  final String currencyCode;
+  final double amount;
+  final VoidCallback? onRecord;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.arrow_forward)),
+        title: Text('$payerName pays $receiverName'),
+        subtitle: Text('$currencyCode ${amount.toStringAsFixed(2)}'),
+        trailing: onRecord == null
+            ? null
+            : OutlinedButton(onPressed: onRecord, child: const Text('Record')),
       ),
     );
   }

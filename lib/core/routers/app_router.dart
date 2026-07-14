@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expenses_splitter/features/auth/data/auth_repository.dart';
+import 'package:expenses_splitter/features/auth/screens/account_screen.dart';
 import 'package:expenses_splitter/features/auth/screens/sign_in_screen.dart';
 import 'package:expenses_splitter/features/auth/screens/sign_up_screen.dart';
 import 'package:expenses_splitter/features/dashboard/screens/home_screen.dart';
@@ -8,7 +9,13 @@ import 'package:expenses_splitter/features/expenses/screens/add_expense_screen.d
 import 'package:expenses_splitter/features/expenses/screens/expense_detail_screen.dart';
 import 'package:expenses_splitter/features/groups/screens/create_group_screen.dart';
 import 'package:expenses_splitter/features/groups/screens/group_detail_screen.dart';
+import 'package:expenses_splitter/features/groups/screens/group_settings_screen.dart';
 import 'package:expenses_splitter/features/groups/screens/my_groups_screen.dart';
+import 'package:expenses_splitter/features/invitations/screens/invitations_screen.dart';
+import 'package:expenses_splitter/features/invitations/screens/invite_group_screen.dart';
+import 'package:expenses_splitter/features/invitations/screens/join_group_screen.dart';
+import 'package:expenses_splitter/features/settlements/screens/record_settlement_screen.dart';
+import 'package:expenses_splitter/features/settlements/screens/settlement_history_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -77,9 +84,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SignUpScreen(),
       ),
       GoRoute(
+        path: '/account',
+        name: 'account',
+        builder: (context, state) => const AccountScreen(),
+      ),
+      GoRoute(
         path: '/groups',
         name: 'groups',
         builder: (context, state) => const MyGroupsScreen(),
+      ),
+      GoRoute(
+        path: '/invitations',
+        name: 'invitations',
+        builder: (context, state) => const InvitationsScreen(),
+      ),
+      GoRoute(
+        path: '/groups/join',
+        name: 'join-group',
+        builder: (context, state) => const JoinGroupScreen(),
       ),
       GoRoute(
         path: '/groups/create',
@@ -91,6 +113,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'group-detail',
         builder: (context, state) =>
             GroupDetailScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/settings',
+        name: 'group-settings',
+        builder: (context, state) =>
+            GroupSettingsScreen(groupId: state.pathParameters['groupId']!),
       ),
       GoRoute(
         path: '/groups/:groupId/expenses/new',
@@ -107,11 +135,35 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: '/groups/:groupId/invite',
+        name: 'invite-group',
+        builder: (context, state) =>
+            InviteGroupScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
         path: '/groups/:groupId/expenses/:expenseId/edit',
         name: 'edit-expense',
         builder: (context, state) => AddExpenseScreen(
           groupId: state.pathParameters['groupId']!,
           expenseId: state.pathParameters['expenseId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/settlements',
+        name: 'settlement-history',
+        builder: (context, state) =>
+            SettlementHistoryScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/settlements/new',
+        name: 'record-settlement',
+        builder: (context, state) => RecordSettlementScreen(
+          groupId: state.pathParameters['groupId']!,
+          initialPayerId: state.uri.queryParameters['payerId'],
+          initialReceiverId: state.uri.queryParameters['receiverId'],
+          initialAmount: double.tryParse(
+            state.uri.queryParameters['amount'] ?? '',
+          ),
         ),
       ),
     ],

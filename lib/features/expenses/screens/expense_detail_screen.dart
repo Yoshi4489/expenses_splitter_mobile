@@ -1,11 +1,14 @@
 import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
 import 'package:expenses_splitter/features/expenses/application/expense_creation_controller.dart';
+import 'package:expenses_splitter/features/expenses/application/receipt_controller.dart';
 import 'package:expenses_splitter/features/expenses/data/expense_model.dart';
 import 'package:expenses_splitter/features/expenses/data/expense_repository.dart';
+import 'package:expenses_splitter/features/expenses/data/receipt_repository.dart';
 import 'package:expenses_splitter/features/groups/data/group_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ExpenseDetailScreen extends ConsumerWidget {
@@ -21,6 +24,13 @@ class ExpenseDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(expenseCreationControllerProvider, (previous, next) {
+      if (next case AsyncError(:final error)) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_errorMessage(error))));
+      }
+    });
+    ref.listen(receiptControllerProvider, (previous, next) {
       if (next case AsyncError(:final error)) {
         ScaffoldMessenger.of(
           context,
@@ -64,7 +74,11 @@ class ExpenseDetailScreen extends ConsumerWidget {
           error: (error, stackTrace) => _DetailError(
             onRetry: () => ref.invalidate(expenseDetailProvider(expenseId)),
           ),
-          data: (value) => _ExpenseDetailContent(detail: value),
+          data: (value) => _ExpenseDetailContent(
+            detail: value,
+            groupId: groupId,
+            expenseId: expenseId,
+          ),
         ),
       ),
     );
@@ -108,13 +122,19 @@ class ExpenseDetailScreen extends ConsumerWidget {
   }
 }
 
-class _ExpenseDetailContent extends StatelessWidget {
-  const _ExpenseDetailContent({required this.detail});
+class _ExpenseDetailContent extends ConsumerWidget {
+  const _ExpenseDetailContent({
+    required this.detail,
+    required this.groupId,
+    required this.expenseId,
+  });
 
   final ExpenseDetailModel detail;
+  final String groupId;
+  final String expenseId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final expense = detail.expense;
     final theme = Theme.of(context);
     final payerName =
@@ -197,6 +217,51 @@ class _ExpenseDetailContent extends StatelessWidget {
                 .toList(growable: false),
           ),
         ),
+        const SizedBox(height: 22),
+        Row(
+          children: [
+            Expanded(child: Text('Receipt', style: theme.textTheme.titleLarge)),
+            if (detail.canManage)
+              TextButton.icon(
+                onPressed: ref.watch(receiptControllerProvider).isLoading
+                    ? null
+                    : () => _pickReceipt(context, ref),
+                icon: Icon(
+                  expense.receiptPath == null
+                      ? Icons.add_photo_alternate_outlined
+                      : Icons.sync_outlined,
+                ),
+                label: Text(expense.receiptPath == null ? 'Attach' : 'Replace'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (expense.receiptPath == null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Row(
+                children: [
+                  const Icon(Icons.receipt_long_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      detail.canManage
+                          ? 'Add a photo so everyone can check this expense.'
+                          : 'No receipt was attached.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          _ReceiptCard(
+            path: expense.receiptPath!,
+            canManage: detail.canManage,
+            isLoading: ref.watch(receiptControllerProvider).isLoading,
+            onRemove: () => _removeReceipt(context, ref),
+          ),
         if (!detail.canManage) ...[
           const SizedBox(height: 16),
           Text(
@@ -206,6 +271,108 @@ class _ExpenseDetailContent extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+
+  Future<void> _pickReceipt(BuildContext context, WidgetRef ref) async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 2200,
+      imageQuality: 88,
+    );
+    if (file == null) return;
+    final uploaded = await ref
+        .read(receiptControllerProvider.notifier)
+        .upload(
+          groupId: groupId,
+          expenseId: expenseId,
+          bytes: await file.readAsBytes(),
+          extension: file.name.split('.').last,
+          previousPath: detail.expense.receiptPath,
+        );
+    if (!uploaded || !context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Receipt attached.')));
+  }
+
+  Future<void> _removeReceipt(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove receipt?'),
+        content: const Text('The receipt photo will be deleted for everyone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final removed = await ref
+        .read(receiptControllerProvider.notifier)
+        .remove(expenseId: expenseId, path: detail.expense.receiptPath!);
+    if (!removed || !context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Receipt removed.')));
+  }
+}
+
+class _ReceiptCard extends ConsumerWidget {
+  const _ReceiptCard({
+    required this.path,
+    required this.canManage,
+    required this.isLoading,
+    required this.onRemove,
+  });
+
+  final String path;
+  final bool canManage;
+  final bool isLoading;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final url = ref.watch(receiptViewUrlProvider(path));
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 4 / 3,
+            child: url.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => const Center(
+                child: Text('The receipt image could not be loaded.'),
+              ),
+              data: (value) => Image.network(
+                value,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const Center(
+                  child: Text('The receipt image could not be displayed.'),
+                ),
+              ),
+            ),
+          ),
+          if (canManage)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: isLoading ? null : onRemove,
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Remove'),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
