@@ -1,7 +1,6 @@
 import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
-import 'package:expenses_splitter/features/auth/application/auth_controller.dart';
+import 'package:expenses_splitter/core/widgets/main_navigation_bar.dart';
 import 'package:expenses_splitter/features/auth/data/profile_repository.dart';
-import 'package:expenses_splitter/features/auth/presentation/auth_error_message.dart';
 import 'package:expenses_splitter/features/dashboard/application/dashboard_summary_provider.dart';
 import 'package:expenses_splitter/features/dashboard/data/dashboard_summary_model.dart';
 import 'package:expenses_splitter/features/dashboard/widgets/balance_summary_card.dart';
@@ -18,45 +17,13 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(authControllerProvider, (previous, next) {
-      if (next case AsyncError(:final error)) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(authErrorMessage(error))));
-      }
-    });
-
     final profile = ref.watch(currentProfileProvider);
-    final authState = ref.watch(authControllerProvider);
     final dashboard = ref.watch(dashboardSummaryProvider);
 
     return Scaffold(
-      appBar: DefaultAppBar(
-        showBackButton: false,
-        actions: [
-          IconButton(
-            tooltip: 'Your account',
-            onPressed: () => context.pushNamed('account'),
-            icon: const Icon(Icons.account_circle_outlined),
-          ),
-          IconButton(
-            tooltip: 'Invitations',
-            onPressed: () => context.pushNamed('invitations'),
-            icon: const Icon(Icons.mail_outline),
-          ),
-          IconButton(
-            tooltip: 'Your groups',
-            onPressed: () => context.pushNamed('groups'),
-            icon: const Icon(Icons.groups_outlined),
-          ),
-          IconButton(
-            tooltip: 'Log out',
-            onPressed: authState.isLoading
-                ? null
-                : () => ref.read(authControllerProvider.notifier).signOut(),
-            icon: const Icon(Icons.logout),
-          ),
-        ],
+      appBar: const DefaultAppBar(showBackButton: false),
+      bottomNavigationBar: const MainNavigationBar(
+        selected: MainDestination.home,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.pushNamed('create-group'),

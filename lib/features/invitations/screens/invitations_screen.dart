@@ -1,4 +1,5 @@
 import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
+import 'package:expenses_splitter/core/widgets/main_navigation_bar.dart';
 import 'package:expenses_splitter/features/dashboard/application/dashboard_summary_provider.dart';
 import 'package:expenses_splitter/features/groups/data/group_repository.dart';
 import 'package:expenses_splitter/features/invitations/application/invitation_controller.dart';
@@ -25,14 +26,9 @@ class InvitationsScreen extends ConsumerWidget {
     final action = ref.watch(invitationControllerProvider);
 
     return Scaffold(
-      appBar: DefaultAppBar(
-        title: 'Invitations',
-        actions: [
-          TextButton(
-            onPressed: () => context.pushNamed('join-group'),
-            child: const Text('Join with code'),
-          ),
-        ],
+      appBar: const DefaultAppBar(title: 'Invitations', showBackButton: false),
+      bottomNavigationBar: const MainNavigationBar(
+        selected: MainDestination.invitations,
       ),
       body: SafeArea(
         top: false,
@@ -49,39 +45,44 @@ class InvitationsScreen extends ConsumerWidget {
             onRefresh: () => ref.refresh(pendingInvitationsProvider.future),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-              children: items.isEmpty
-                  ? const [
-                      Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(28),
-                          child: Column(
-                            children: [
-                              Icon(Icons.mark_email_read_outlined, size: 48),
-                              SizedBox(height: 12),
-                              Text('No pending invitations'),
-                              SizedBox(height: 4),
-                              Text(
-                                'New group invitations will appear here.',
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () => context.pushNamed('join-group'),
+                  icon: const Icon(Icons.key_outlined),
+                  label: const Text('Join a group with a code'),
+                ),
+                const SizedBox(height: 18),
+                if (items.isEmpty)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(28),
+                      child: Column(
+                        children: [
+                          Icon(Icons.mark_email_read_outlined, size: 48),
+                          SizedBox(height: 12),
+                          Text('No pending invitations'),
+                          SizedBox(height: 4),
+                          Text(
+                            'New group invitations will appear here.',
+                            textAlign: TextAlign.center,
                           ),
-                        ),
+                        ],
                       ),
-                    ]
-                  : items
-                        .map(
-                          (invitation) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _InvitationCard(
-                              invitation: invitation,
-                              busy: action.isLoading,
-                              onAccept: () => _accept(context, ref, invitation),
-                              onDecline: () => _decline(ref, invitation),
-                            ),
-                          ),
-                        )
-                        .toList(growable: false),
+                    ),
+                  )
+                else
+                  ...items.map(
+                    (invitation) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _InvitationCard(
+                        invitation: invitation,
+                        busy: action.isLoading,
+                        onAccept: () => _accept(context, ref, invitation),
+                        onDecline: () => _decline(ref, invitation),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

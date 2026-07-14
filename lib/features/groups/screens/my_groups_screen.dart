@@ -1,4 +1,5 @@
 import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
+import 'package:expenses_splitter/core/widgets/main_navigation_bar.dart';
 import 'package:expenses_splitter/features/groups/data/group_detail_model.dart';
 import 'package:expenses_splitter/features/groups/data/group_model.dart';
 import 'package:expenses_splitter/features/groups/data/group_repository.dart';
@@ -14,15 +15,9 @@ class MyGroupsScreen extends ConsumerWidget {
     final summaries = ref.watch(groupSummariesProvider);
 
     return Scaffold(
-      appBar: DefaultAppBar(
-        title: 'Your Groups',
-        actions: [
-          IconButton(
-            tooltip: 'Home',
-            onPressed: () => context.goNamed('dashboard'),
-            icon: const Icon(Icons.home_outlined),
-          ),
-        ],
+      appBar: const DefaultAppBar(title: 'Your Groups', showBackButton: false),
+      bottomNavigationBar: const MainNavigationBar(
+        selected: MainDestination.groups,
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Create group',

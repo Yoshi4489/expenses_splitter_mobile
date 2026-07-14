@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
+import 'package:expenses_splitter/core/widgets/main_navigation_bar.dart';
 import 'package:expenses_splitter/features/auth/application/account_controller.dart';
+import 'package:expenses_splitter/features/auth/application/auth_controller.dart';
 import 'package:expenses_splitter/features/auth/data/profile_model.dart';
 import 'package:expenses_splitter/features/auth/data/profile_repository.dart';
 import 'package:expenses_splitter/features/auth/presentation/auth_error_message.dart';
@@ -46,11 +48,22 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ).showSnackBar(SnackBar(content: Text(authErrorMessage(error))));
       }
     });
+    ref.listen(authControllerProvider, (previous, next) {
+      if (next case AsyncError(:final error)) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(authErrorMessage(error))));
+      }
+    });
     final profile = ref.watch(currentProfileProvider);
     final accountState = ref.watch(accountControllerProvider);
+    final authState = ref.watch(authControllerProvider);
 
     return Scaffold(
-      appBar: const DefaultAppBar(title: 'Your account'),
+      appBar: const DefaultAppBar(title: 'Your account', showBackButton: false),
+      bottomNavigationBar: const MainNavigationBar(
+        selected: MainDestination.account,
+      ),
       body: SafeArea(
         top: false,
         child: profile.when(
@@ -66,6 +79,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 _profileForm(value, accountState.isLoading),
                 const SizedBox(height: 24),
                 _passwordForm(accountState.isLoading),
+                const SizedBox(height: 24),
+                _sessionCard(authState.isLoading),
               ],
             );
           },
@@ -188,6 +203,20 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _sessionCard(bool loading) {
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.logout),
+        title: const Text('Log out'),
+        subtitle: const Text('Sign out of SplitShare on this device.'),
+        enabled: !loading,
+        onTap: loading
+            ? null
+            : () => ref.read(authControllerProvider.notifier).signOut(),
       ),
     );
   }
