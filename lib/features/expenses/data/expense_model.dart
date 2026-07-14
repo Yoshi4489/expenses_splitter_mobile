@@ -1,3 +1,5 @@
+import 'package:expenses_splitter/features/auth/data/profile_model.dart';
+
 enum ExpenseCategory {
   food('food', 'Food'),
   transport('transport', 'Transport'),
@@ -91,6 +93,39 @@ class ExpenseModel {
       createdBy: json['created_by'] as String,
       createdAt: DateTime.parse(json['created_at'] as String),
     );
+  }
+}
+
+class ExpenseSplitDetail {
+  const ExpenseSplitDetail({
+    required this.profile,
+    required this.paidAmount,
+    required this.owedAmount,
+  });
+
+  final ProfileModel profile;
+  final double paidAmount;
+  final double owedAmount;
+}
+
+class ExpenseDetailModel {
+  const ExpenseDetailModel({
+    required this.expense,
+    required this.payerId,
+    required this.splits,
+    required this.canManage,
+  });
+
+  final ExpenseModel expense;
+  final String payerId;
+  final List<ExpenseSplitDetail> splits;
+  final bool canManage;
+
+  ExpenseSplitDetail? get payer {
+    for (final split in splits) {
+      if (split.profile.id == payerId) return split;
+    }
+    return null;
   }
 }
 

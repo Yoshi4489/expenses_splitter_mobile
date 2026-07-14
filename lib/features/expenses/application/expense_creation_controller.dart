@@ -19,6 +19,35 @@ class ExpenseCreationController extends Notifier<AsyncValue<ExpenseModel?>> {
       return null;
     }
   }
+
+  Future<ExpenseModel?> updateExpense(
+    String expenseId,
+    ExpenseDraft draft,
+  ) async {
+    state = const AsyncLoading();
+    try {
+      final expense = await ref
+          .read(expenseRepositoryProvider)
+          .updateExpense(expenseId, draft);
+      state = AsyncData(expense);
+      return expense;
+    } catch (error, stackTrace) {
+      state = AsyncError(error, stackTrace);
+      return null;
+    }
+  }
+
+  Future<bool> deleteExpense(String expenseId) async {
+    state = const AsyncLoading();
+    try {
+      await ref.read(expenseRepositoryProvider).deleteExpense(expenseId);
+      state = const AsyncData(null);
+      return true;
+    } catch (error, stackTrace) {
+      state = AsyncError(error, stackTrace);
+      return false;
+    }
+  }
 }
 
 final expenseCreationControllerProvider =

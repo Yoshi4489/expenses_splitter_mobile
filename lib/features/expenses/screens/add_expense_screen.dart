@@ -1,6 +1,7 @@
 import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
 import 'package:expenses_splitter/features/expenses/application/expense_creation_controller.dart';
 import 'package:expenses_splitter/features/expenses/data/expense_model.dart';
+import 'package:expenses_splitter/features/expenses/data/expense_repository.dart';
 import 'package:expenses_splitter/features/groups/data/group_detail_model.dart';
 import 'package:expenses_splitter/features/groups/data/group_repository.dart';
 import 'package:flutter/material.dart';
@@ -9,9 +10,10 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AddExpenseScreen extends ConsumerStatefulWidget {
-  const AddExpenseScreen({super.key, required this.groupId});
+  const AddExpenseScreen({super.key, required this.groupId, this.expenseId});
 
   final String groupId;
+  final String? expenseId;
 
   @override
   ConsumerState<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -27,6 +29,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   String? _payerId;
   Set<String>? _selectedMemberIds;
   final Map<String, TextEditingController> _splitControllers = {};
+  String? _initializedExpenseId;
 
   @override
   void dispose() {
@@ -49,14 +52,28 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     });
 
     final detail = ref.watch(groupDetailProvider(widget.groupId));
+    final existingDetail = widget.expenseId == null
+        ? const AsyncData<ExpenseDetailModel?>(null)
+        : ref
+              .watch(expenseDetailProvider(widget.expenseId!))
+              .whenData<ExpenseDetailModel?>((value) => value);
     final submission = ref.watch(expenseCreationControllerProvider);
     final detailValue = switch (detail) {
       AsyncData(:final value) => value,
       _ => null,
     };
+    final existingValue = switch (existingDetail) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
+    final editorReady =
+        detailValue != null &&
+        (widget.expenseId == null || existingValue != null);
 
     return Scaffold(
-      appBar: const DefaultAppBar(title: 'Add Expense'),
+      appBar: DefaultAppBar(
+        title: widget.expenseId == null ? 'Add Expense' : 'Edit Expense',
+      ),
       body: SafeArea(
         top: false,
         child: detail.when(
@@ -64,10 +81,21 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
           error: (error, stackTrace) => _LoadError(
             onRetry: () => ref.invalidate(groupDetailProvider(widget.groupId)),
           ),
-          data: _buildForm,
+          data: (groupDetail) {
+            return existingDetail.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stackTrace) => _LoadError(
+                message: 'The expense could not be loaded.',
+                onRetry: () =>
+                    ref.invalidate(expenseDetailProvider(widget.expenseId!)),
+              ),
+              data: (expenseDetail) =>
+                  _buildForm(groupDetail, existing: expenseDetail),
+            );
+          },
         ),
       ),
-      bottomNavigationBar: detailValue == null
+      bottomNavigationBar: !editorReady
           ? null
           : SafeArea(
               top: false,
@@ -85,7 +113,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                         )
                       : const Icon(Icons.check),
                   label: Text(
-                    submission.isLoading ? 'Saving…' : 'Save Expense',
+                    submission.isLoading
+                        ? 'Saving…'
+                        : widget.expenseId == null
+                        ? 'Save Expense'
+                        : 'Save Changes',
                   ),
                 ),
               ),
@@ -93,7 +125,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     );
   }
 
-  Widget _buildForm(GroupDetailModel detail) {
+  Widget _buildForm(GroupDetailModel detail, {ExpenseDetailModel? existing}) {
+    if (existing != null && _initializedExpenseId != existing.expense.id) {
+      _hydrateExistingExpense(detail, existing);
+    }
     _payerId ??= detail.currentUserId;
     final selectedMemberIds = _selectedMemberIds ??= detail.members
         .map((member) => member.profile.id)
@@ -367,6 +402,28 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     );
   }
 
+  void _hydrateExistingExpense(
+    GroupDetailModel groupDetail,
+    ExpenseDetailModel existing,
+  ) {
+    final expense = existing.expense;
+    _descriptionController.text = expense.description;
+    _amountController.text = expense.totalAmount.toStringAsFixed(2);
+    _category = expense.category;
+    _expenseDate = expense.expenseDate;
+    _payerId = existing.payerId;
+    _selectedMemberIds = existing.splits
+        .map((split) => split.profile.id)
+        .toSet();
+    _splitMethod = ExpenseSplitMethod.exact;
+    _resetSplitInputs(groupDetail);
+    for (final split in existing.splits) {
+      _splitControllers[split.profile.id]?.text = split.owedAmount
+          .toStringAsFixed(2);
+    }
+    _initializedExpenseId = expense.id;
+  }
+
   void _changeSplitMethod(ExpenseSplitMethod method, GroupDetailModel detail) {
     if (method == _splitMethod) return;
     setState(() {
@@ -516,28 +573,37 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       return;
     }
 
-    final expense = await ref
-        .read(expenseCreationControllerProvider.notifier)
-        .createExpense(
-          ExpenseDraft(
-            groupId: widget.groupId,
-            description: _descriptionController.text.trim(),
-            totalAmount: totalAmount,
-            currencyCode: detail.group.currencyCode,
-            category: _category,
-            expenseDate: _expenseDate,
-            payerId: payerId,
-            shares: shares,
-          ),
-        );
+    final draft = ExpenseDraft(
+      groupId: widget.groupId,
+      description: _descriptionController.text.trim(),
+      totalAmount: totalAmount,
+      currencyCode: detail.group.currencyCode,
+      category: _category,
+      expenseDate: _expenseDate,
+      payerId: payerId,
+      shares: shares,
+    );
+    final controller = ref.read(expenseCreationControllerProvider.notifier);
+    final expense = widget.expenseId == null
+        ? await controller.createExpense(draft)
+        : await controller.updateExpense(widget.expenseId!, draft);
     if (!mounted || expense == null) return;
 
+    if (widget.expenseId != null) {
+      ref.invalidate(expenseDetailProvider(widget.expenseId!));
+    }
     ref.invalidate(groupDetailProvider(widget.groupId));
     ref.invalidate(groupSummariesProvider);
     final messenger = ScaffoldMessenger.of(context);
     context.pop();
     messenger.showSnackBar(
-      SnackBar(content: Text('${expense.description} was added.')),
+      SnackBar(
+        content: Text(
+          widget.expenseId == null
+              ? '${expense.description} was added.'
+              : '${expense.description} was updated.',
+        ),
+      ),
     );
   }
 
@@ -565,9 +631,13 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 }
 
 class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onRetry});
+  const _LoadError({
+    required this.onRetry,
+    this.message = 'The group could not be loaded.',
+  });
 
   final VoidCallback onRetry;
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -575,7 +645,7 @@ class _LoadError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('The group could not be loaded.'),
+          Text(message),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: onRetry,

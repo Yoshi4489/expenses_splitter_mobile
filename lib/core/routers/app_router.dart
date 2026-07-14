@@ -5,6 +5,7 @@ import 'package:expenses_splitter/features/auth/screens/sign_in_screen.dart';
 import 'package:expenses_splitter/features/auth/screens/sign_up_screen.dart';
 import 'package:expenses_splitter/features/dashboard/screens/home_screen.dart';
 import 'package:expenses_splitter/features/expenses/screens/add_expense_screen.dart';
+import 'package:expenses_splitter/features/expenses/screens/expense_detail_screen.dart';
 import 'package:expenses_splitter/features/groups/screens/create_group_screen.dart';
 import 'package:expenses_splitter/features/groups/screens/group_detail_screen.dart';
 import 'package:expenses_splitter/features/groups/screens/my_groups_screen.dart';
@@ -96,6 +97,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'add-expense',
         builder: (context, state) =>
             AddExpenseScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/expenses/:expenseId',
+        name: 'expense-detail',
+        builder: (context, state) => ExpenseDetailScreen(
+          groupId: state.pathParameters['groupId']!,
+          expenseId: state.pathParameters['expenseId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/expenses/:expenseId/edit',
+        name: 'edit-expense',
+        builder: (context, state) => AddExpenseScreen(
+          groupId: state.pathParameters['groupId']!,
+          expenseId: state.pathParameters['expenseId']!,
+        ),
       ),
     ],
   );

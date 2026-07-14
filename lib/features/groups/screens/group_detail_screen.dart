@@ -178,7 +178,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
             ...expenses.map(
               (expense) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: _ExpenseCard(expense: expense),
+                child: _ExpenseCard(groupId: widget.groupId, expense: expense),
               ),
             ),
         ],
@@ -270,8 +270,9 @@ class _MemberBalanceCard extends StatelessWidget {
 }
 
 class _ExpenseCard extends StatelessWidget {
-  const _ExpenseCard({required this.expense});
+  const _ExpenseCard({required this.groupId, required this.expense});
 
+  final String groupId;
   final ExpenseSummaryModel expense;
 
   @override
@@ -282,6 +283,10 @@ class _ExpenseCard extends StatelessWidget {
 
     return Card(
       child: ListTile(
+        onTap: () => context.pushNamed(
+          'expense-detail',
+          pathParameters: {'groupId': groupId, 'expenseId': expense.id},
+        ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
           backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.14),
