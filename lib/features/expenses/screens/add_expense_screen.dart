@@ -22,14 +22,19 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   final _descriptionController = TextEditingController();
   final _amountController = TextEditingController();
   ExpenseCategory _category = ExpenseCategory.food;
+  ExpenseSplitMethod _splitMethod = ExpenseSplitMethod.equal;
   DateTime _expenseDate = DateTime.now();
   String? _payerId;
   Set<String>? _selectedMemberIds;
+  final Map<String, TextEditingController> _splitControllers = {};
 
   @override
   void dispose() {
     _descriptionController.dispose();
     _amountController.dispose();
+    for (final controller in _splitControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -94,10 +99,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
         .map((member) => member.profile.id)
         .toSet();
     final amount = _parseAmount();
-    final shares = splitAmountEqually(amount ?? 0, selectedMemberIds);
-    final sharesByUser = {
-      for (final share in shares) share.userId: share.owedAmount,
-    };
     final theme = Theme.of(context);
 
     return Form(
@@ -196,14 +197,57 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             },
           ),
           const SizedBox(height: 24),
+          Text('SPLIT METHOD', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<ExpenseSplitMethod>(
+              segments: ExpenseSplitMethod.values
+                  .map(
+                    (method) => ButtonSegment(
+                      value: method,
+                      label: Text(
+                        method.label,
+                        key: Key('splitMethod_${method.name}'),
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+              selected: {_splitMethod},
+              onSelectionChanged: (selection) {
+                _changeSplitMethod(selection.single, detail);
+              },
+            ),
+          ),
+          const SizedBox(height: 18),
+          _buildSplitEditor(
+            detail: detail,
+            amount: amount,
+            selectedMemberIds: selectedMemberIds,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSplitEditor({
+    required GroupDetailModel detail,
+    required double? amount,
+    required Set<String> selectedMemberIds,
+  }) {
+    final theme = Theme.of(context);
+    final previewShares = _previewShares(detail, amount);
+    final previewByUser = {
+      for (final share in previewShares) share.userId: share.owedAmount,
+    };
+
+    if (_splitMethod == ExpenseSplitMethod.equal) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'SPLIT EQUALLY BETWEEN',
-                  style: theme.textTheme.labelLarge,
-                ),
-              ),
+              const Expanded(child: Text('Split equally between')),
               Text('${selectedMemberIds.length} selected'),
             ],
           ),
@@ -214,9 +258,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                   .map((member) {
                     final profile = member.profile;
                     final selected = selectedMemberIds.contains(profile.id);
-                    final name = profile.id == detail.currentUserId
-                        ? 'You'
-                        : profile.fullName ?? profile.username;
+                    final name = _memberName(detail, profile.id);
                     return CheckboxListTile(
                       key: Key('expenseMember_${profile.id}'),
                       value: selected,
@@ -224,15 +266,10 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                       subtitle: selected && amount != null
                           ? Text(
                               '${detail.group.currencyCode} '
-                              '${(sharesByUser[profile.id] ?? 0).toStringAsFixed(2)}',
+                              '${(previewByUser[profile.id] ?? 0).toStringAsFixed(2)}',
                             )
                           : null,
-                      secondary: CircleAvatar(
-                        foregroundImage: profile.avatarUrl == null
-                            ? null
-                            : NetworkImage(profile.avatarUrl!),
-                        child: Text(_initials(name)),
-                      ),
+                      secondary: _memberAvatar(name, profile.avatarUrl),
                       onChanged: (checked) {
                         setState(() {
                           if (checked ?? false) {
@@ -255,19 +292,222 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             ),
           ],
         ],
-      ),
+      );
+    }
+
+    _ensureSplitInputs(detail);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_splitInstructions),
+        const SizedBox(height: 10),
+        Card(
+          child: Column(
+            children: detail.members
+                .map((member) {
+                  final profile = member.profile;
+                  final name = _memberName(detail, profile.id);
+                  final owedAmount = previewByUser[profile.id];
+                  return ListTile(
+                    leading: _memberAvatar(name, profile.avatarUrl),
+                    title: Text(name),
+                    subtitle:
+                        owedAmount == null ||
+                            _splitMethod == ExpenseSplitMethod.exact
+                        ? null
+                        : Text(
+                            'Owes ${detail.group.currencyCode} '
+                            '${owedAmount.toStringAsFixed(2)}',
+                          ),
+                    trailing: SizedBox(
+                      width: 116,
+                      child: TextFormField(
+                        key: Key('split_${_splitMethod.name}_${profile.id}'),
+                        controller: _splitControllers[profile.id],
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        textAlign: TextAlign.end,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          prefixText: _splitMethod == ExpenseSplitMethod.exact
+                              ? '${detail.group.currencyCode} '
+                              : null,
+                          suffixText:
+                              _splitMethod == ExpenseSplitMethod.percentage
+                              ? '%'
+                              : null,
+                        ),
+                        validator: (value) {
+                          final parsed = _parseNumber(value);
+                          return parsed == null || parsed < 0
+                              ? 'Invalid'
+                              : null;
+                        },
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  );
+                })
+                .toList(growable: false),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _splitStatus(detail, amount),
+          textAlign: TextAlign.end,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: _isSplitValid(detail, amount)
+                ? theme.colorScheme.primary
+                : theme.colorScheme.error,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _changeSplitMethod(ExpenseSplitMethod method, GroupDetailModel detail) {
+    if (method == _splitMethod) return;
+    setState(() {
+      _splitMethod = method;
+      _resetSplitInputs(detail);
+    });
+  }
+
+  void _ensureSplitInputs(GroupDetailModel detail) {
+    if (_splitControllers.length != detail.members.length) {
+      _resetSplitInputs(detail);
+    }
+  }
+
+  void _resetSplitInputs(GroupDetailModel detail) {
+    for (final controller in _splitControllers.values) {
+      controller.dispose();
+    }
+    _splitControllers.clear();
+    final ids = detail.members
+        .map((member) => member.profile.id)
+        .toList(growable: false);
+    final defaults = switch (_splitMethod) {
+      ExpenseSplitMethod.equal => const <ExpenseShare>[],
+      ExpenseSplitMethod.exact => splitAmountEqually(_parseAmount() ?? 0, ids),
+      ExpenseSplitMethod.percentage => splitAmountEqually(100, ids),
+      ExpenseSplitMethod.shares =>
+        ids
+            .map((id) => ExpenseShare(userId: id, owedAmount: 1))
+            .toList(growable: false),
+    };
+    final values = {
+      for (final share in defaults) share.userId: share.owedAmount,
+    };
+    for (final id in ids) {
+      final value = values[id] ?? 0;
+      _splitControllers[id] = TextEditingController(
+        text: _splitMethod == ExpenseSplitMethod.shares
+            ? value.toStringAsFixed(0)
+            : value.toStringAsFixed(2),
+      );
+    }
+  }
+
+  List<ExpenseShare> _previewShares(GroupDetailModel detail, double? amount) {
+    if (amount == null || amount <= 0) return const [];
+    try {
+      return _createShares(detail, amount);
+    } on ArgumentError {
+      return const [];
+    }
+  }
+
+  List<ExpenseShare> _createShares(GroupDetailModel detail, double amount) {
+    if (_splitMethod == ExpenseSplitMethod.equal) {
+      return splitAmountEqually(amount, _selectedMemberIds ?? const <String>{});
+    }
+    final values = {
+      for (final member in detail.members)
+        member.profile.id:
+            _parseNumber(_splitControllers[member.profile.id]?.text) ?? -1,
+    };
+    return switch (_splitMethod) {
+      ExpenseSplitMethod.equal => throw StateError('Handled above'),
+      ExpenseSplitMethod.exact => splitAmountExactly(amount, values),
+      ExpenseSplitMethod.percentage => splitAmountByPercentages(amount, values),
+      ExpenseSplitMethod.shares => splitAmountByShares(amount, values),
+    };
+  }
+
+  bool _isSplitValid(GroupDetailModel detail, double? amount) {
+    if (amount == null || amount <= 0) return false;
+    try {
+      return _createShares(detail, amount).isNotEmpty;
+    } on ArgumentError {
+      return false;
+    }
+  }
+
+  String _splitStatus(GroupDetailModel detail, double? amount) {
+    final values = _splitControllers.values
+        .map((controller) => _parseNumber(controller.text) ?? 0)
+        .fold<double>(0, (total, value) => total + value);
+    return switch (_splitMethod) {
+      ExpenseSplitMethod.equal => '',
+      ExpenseSplitMethod.exact =>
+        amount == null
+            ? 'Enter the expense amount first'
+            : '${detail.group.currencyCode} ${values.toStringAsFixed(2)} of '
+                  '${detail.group.currencyCode} ${amount.toStringAsFixed(2)}',
+      ExpenseSplitMethod.percentage => '${values.toStringAsFixed(2)}% of 100%',
+      ExpenseSplitMethod.shares => '${values.toStringAsFixed(2)} total shares',
+    };
+  }
+
+  String get _splitInstructions => switch (_splitMethod) {
+    ExpenseSplitMethod.equal => '',
+    ExpenseSplitMethod.exact => 'Enter the exact amount each member owes.',
+    ExpenseSplitMethod.percentage =>
+      'Enter percentages that add up to exactly 100%.',
+    ExpenseSplitMethod.shares =>
+      'Give members relative shares, such as 2 shares and 1 share.',
+  };
+
+  String _memberName(GroupDetailModel detail, String userId) {
+    final profile = detail.members
+        .firstWhere((member) => member.profile.id == userId)
+        .profile;
+    return userId == detail.currentUserId
+        ? 'You'
+        : profile.fullName ?? profile.username;
+  }
+
+  Widget _memberAvatar(String name, String? avatarUrl) {
+    return CircleAvatar(
+      foregroundImage: avatarUrl == null ? null : NetworkImage(avatarUrl),
+      child: Text(_initials(name)),
     );
   }
 
   Future<void> _save(GroupDetailModel detail) async {
     if (!_formKey.currentState!.validate()) return;
     final selectedMemberIds = _selectedMemberIds ?? const <String>{};
-    if (selectedMemberIds.isEmpty) {
+    if (_splitMethod == ExpenseSplitMethod.equal && selectedMemberIds.isEmpty) {
       setState(() {});
       return;
     }
+    final totalAmount = _parseAmount()!;
+    late final List<ExpenseShare> shares;
+    try {
+      shares = _createShares(detail, totalAmount);
+    } on ArgumentError catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message?.toString() ?? 'Check the split.'),
+        ),
+      );
+      return;
+    }
     final payerId = _payerId;
-    if (payerId == null || !selectedMemberIds.contains(payerId)) {
+    if (payerId == null || !shares.any((share) => share.userId == payerId)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('The payer must be included in the split.'),
@@ -276,7 +516,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       return;
     }
 
-    final totalAmount = _parseAmount()!;
     final expense = await ref
         .read(expenseCreationControllerProvider.notifier)
         .createExpense(
@@ -288,7 +527,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             category: _category,
             expenseDate: _expenseDate,
             payerId: payerId,
-            shares: splitAmountEqually(totalAmount, selectedMemberIds),
+            shares: shares,
           ),
         );
     if (!mounted || expense == null) return;
@@ -313,8 +552,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   }
 
   double? _parseAmount() {
-    return double.tryParse(_amountController.text.trim().replaceAll(',', '.'));
+    return _parseNumber(_amountController.text);
   }
+
+  double? _parseNumber(String? value) =>
+      double.tryParse((value ?? '').trim().replaceAll(',', '.'));
 
   String _errorMessage(Object error) {
     if (error is PostgrestException) return error.message;

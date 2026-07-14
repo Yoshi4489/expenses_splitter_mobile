@@ -56,12 +56,20 @@ class FakeExpenseGroupRepository implements GroupRepository {
   }
 }
 
-GroupDetailModel testDetail() {
+GroupDetailModel testDetail({bool includeSecondMember = false}) {
   final date = DateTime.utc(2026, 7, 13);
   final profile = ProfileModel(
     id: 'user-a',
     username: 'yoshi',
     fullName: 'Yoshi',
+    role: 'user',
+    createdAt: date,
+    updatedAt: date,
+  );
+  final secondProfile = ProfileModel(
+    id: 'user-b',
+    username: 'sam',
+    fullName: 'Sam',
     role: 'user',
     createdAt: date,
     updatedAt: date,
@@ -80,6 +88,12 @@ GroupDetailModel testDetail() {
     currentUserId: profile.id,
     members: [
       GroupMemberModel(profile: profile, role: 'owner', joinedAt: date),
+      if (includeSecondMember)
+        GroupMemberModel(
+          profile: secondProfile,
+          role: 'member',
+          joinedAt: date,
+        ),
     ],
     memberBalances: const [],
     expenses: const [],
@@ -95,6 +109,36 @@ void main() {
     expect(
       shares.fold<double>(0, (total, share) => total + share.owedAmount),
       closeTo(10, 0.001),
+    );
+  });
+
+  test('percentage split reconciles rounding to the exact total', () {
+    final shares = splitAmountByPercentages(10, {
+      'user-a': 33.33,
+      'user-b': 66.67,
+    });
+
+    expect(shares.map((share) => share.owedAmount), [3.33, 6.67]);
+    expect(
+      shares.fold<double>(0, (total, share) => total + share.owedAmount),
+      10,
+    );
+  });
+
+  test('share split supports relative weights and zero shares', () {
+    final shares = splitAmountByShares(10, {
+      'user-a': 1,
+      'user-b': 2,
+      'user-c': 0,
+    });
+
+    expect(shares.map((share) => share.owedAmount), [3.33, 6.67, 0]);
+  });
+
+  test('exact split rejects totals that do not match the expense', () {
+    expect(
+      () => splitAmountExactly(10, {'user-a': 4, 'user-b': 5}),
+      throwsArgumentError,
     );
   });
 
@@ -146,5 +190,37 @@ void main() {
 
     expect(find.text('Enter a description.'), findsOneWidget);
     expect(find.text('Enter a valid amount.'), findsOneWidget);
+  });
+
+  testWidgets('expense form exposes percentage inputs with equal defaults', (
+    tester,
+  ) async {
+    final detail = testDetail(includeSecondMember: true);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          groupRepositoryProvider.overrideWithValue(
+            FakeExpenseGroupRepository(detail),
+          ),
+          expenseRepositoryProvider.overrideWithValue(FakeExpenseRepository()),
+        ],
+        child: const MaterialApp(home: AddExpenseScreen(groupId: 'group-1')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('expenseAmount')), '10');
+    await tester.drag(find.byType(ListView), const Offset(0, -1000));
+    await tester.pump();
+    final splitControl = tester.widget<SegmentedButton<ExpenseSplitMethod>>(
+      find.byType(SegmentedButton<ExpenseSplitMethod>),
+    );
+    splitControl.onSelectionChanged?.call({ExpenseSplitMethod.percentage});
+    await tester.pump();
+
+    expect(find.byKey(const Key('split_percentage_user-a')), findsOneWidget);
+    expect(find.byKey(const Key('split_percentage_user-b')), findsOneWidget);
+    expect(find.text('100.00% of 100%'), findsOneWidget);
+    expect(find.text('Owes USD 5.00'), findsNWidgets(2));
   });
 }
