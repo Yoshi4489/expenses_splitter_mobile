@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
 import 'package:expenses_splitter/core/widgets/main_navigation_bar.dart';
 import 'package:expenses_splitter/features/dashboard/application/dashboard_summary_provider.dart';
@@ -34,12 +36,9 @@ class InvitationsScreen extends ConsumerWidget {
         top: false,
         child: invitations.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) => Center(
-            child: OutlinedButton.icon(
-              onPressed: () => ref.invalidate(pendingInvitationsProvider),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
-            ),
+          error: (error, stackTrace) => _InvitationLoadError(
+            message: _loadErrorMessage(error),
+            onRetry: () => ref.invalidate(pendingInvitationsProvider),
           ),
           data: (items) => RefreshIndicator(
             onRefresh: () => ref.refresh(pendingInvitationsProvider.future),
@@ -113,6 +112,36 @@ class InvitationsScreen extends ConsumerWidget {
   }
 }
 
+class _InvitationLoadError extends StatelessWidget {
+  const _InvitationLoadError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_outlined, size: 48),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _InvitationCard extends StatelessWidget {
   const _InvitationCard({
     required this.invitation,
@@ -167,4 +196,12 @@ class _InvitationCard extends StatelessWidget {
 String _errorMessage(Object error) {
   if (error is PostgrestException) return error.message;
   return 'The invitation could not be updated. Try again.';
+}
+
+String _loadErrorMessage(Object error) {
+  if (error is TimeoutException) {
+    return 'Invitations took too long to load. Check your connection and try again.';
+  }
+  if (error is PostgrestException) return error.message;
+  return 'Invitations could not be loaded. Please try again.';
 }

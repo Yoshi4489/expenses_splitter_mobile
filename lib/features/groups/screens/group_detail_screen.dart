@@ -1,4 +1,5 @@
 import 'package:expenses_splitter/core/widgets/default_app_bar.dart';
+import 'package:expenses_splitter/core/widgets/main_navigation_bar.dart';
 import 'package:expenses_splitter/features/auth/data/profile_model.dart';
 import 'package:expenses_splitter/features/groups/data/group_detail_model.dart';
 import 'package:expenses_splitter/features/groups/data/group_repository.dart';
@@ -42,6 +43,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
                 ),
               ]
             : null,
+      ),
+      bottomNavigationBar: const MainNavigationBar(
+        selected: MainDestination.groups,
       ),
       floatingActionButton: detail is AsyncData<GroupDetailModel>
           ? FloatingActionButton.extended(

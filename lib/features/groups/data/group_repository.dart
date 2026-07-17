@@ -5,7 +5,6 @@ import 'package:expenses_splitter/features/groups/data/group_model.dart';
 import 'package:expenses_splitter/features/groups/domain/balance_calculator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:uuid/uuid.dart';
 
 abstract interface class GroupRepository {
   Future<List<ProfileModel>> listAvailableMembers();
@@ -24,11 +23,9 @@ abstract interface class GroupRepository {
 }
 
 class SupabaseGroupRepository implements GroupRepository {
-  SupabaseGroupRepository(this._client, {Uuid? uuid})
-    : _uuid = uuid ?? const Uuid();
+  SupabaseGroupRepository(this._client);
 
   final SupabaseClient _client;
-  final Uuid _uuid;
 
   @override
   Future<List<GroupSummaryModel>> listGroups() async {
@@ -277,21 +274,17 @@ class SupabaseGroupRepository implements GroupRepository {
     required List<String> memberIds,
   }) async {
     try {
-      final response = await _client.rpc(
-        'create_group_with_members',
-        params: {
-          'p_name': name.trim(),
-          'p_category': category.databaseValue,
-          'p_currency_code': currencyCode,
-          'p_simplify_debts': simplifyDebts,
-          'p_member_ids': memberIds,
-        },
+      return await _createGroupViaRpc(
+        name: name,
+        category: category,
+        currencyCode: currencyCode,
+        simplifyDebts: simplifyDebts,
+        memberIds: memberIds,
       );
-
-      return GroupModel.fromJson(Map<String, dynamic>.from(response as Map));
     } on PostgrestException catch (error) {
       if (error.code != 'PGRST202') rethrow;
-      return _createGroupDirectly(
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      return _createGroupViaRpc(
         name: name,
         category: category,
         currencyCode: currencyCode,
@@ -301,58 +294,24 @@ class SupabaseGroupRepository implements GroupRepository {
     }
   }
 
-  Future<GroupModel> _createGroupDirectly({
+  Future<GroupModel> _createGroupViaRpc({
     required String name,
     required GroupCategory category,
     required String currencyCode,
     required bool simplifyDebts,
     required List<String> memberIds,
   }) async {
-    final currentUser = _client.auth.currentUser;
-    if (currentUser == null) {
-      throw const AuthException('Authentication is required.');
-    }
-
-    final groupId = _uuid.v4();
-    await _client.from('groups').insert({
-      'id': groupId,
-      'name': name.trim(),
-      'category': category.databaseValue,
-      'currency_code': currencyCode,
-      'simplify_debts': simplifyDebts,
-      'created_by': currentUser.id,
-    });
-
-    try {
-      final distinctMembers = memberIds
-          .where((memberId) => memberId != currentUser.id)
-          .toSet();
-
-      await _client.from('group_members').insert([
-        {'group_id': groupId, 'user_id': currentUser.id, 'role': 'owner'},
-        ...distinctMembers.map(
-          (memberId) => {
-            'group_id': groupId,
-            'user_id': memberId,
-            'role': 'member',
-          },
-        ),
-      ]);
-
-      final row = await _client
-          .from('groups')
-          .select()
-          .eq('id', groupId)
-          .single();
-      return GroupModel.fromJson(row);
-    } catch (error, stackTrace) {
-      try {
-        await _client.from('groups').delete().eq('id', groupId);
-      } catch (cleanupError) {
-        // Preserve the original creation failure for the user.
-      }
-      Error.throwWithStackTrace(error, stackTrace);
-    }
+    final response = await _client.rpc(
+      'create_group_with_members',
+      params: {
+        'p_name': name.trim(),
+        'p_category': category.databaseValue,
+        'p_currency_code': currencyCode,
+        'p_simplify_debts': simplifyDebts,
+        'p_member_ids': memberIds,
+      },
+    );
+    return GroupModel.fromJson(Map<String, dynamic>.from(response as Map));
   }
 }
 

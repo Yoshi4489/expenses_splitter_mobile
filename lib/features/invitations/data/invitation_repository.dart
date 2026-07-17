@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expenses_splitter/features/auth/data/auth_repository.dart';
 import 'package:expenses_splitter/features/auth/data/profile_model.dart';
 import 'package:expenses_splitter/features/groups/data/group_model.dart';
@@ -33,18 +35,37 @@ class SupabaseInvitationRepository implements InvitationRepository {
       '*,group:groups!group_invitations_group_id_fkey(*),'
       'inviter:profiles!group_invitations_invited_by_fkey(*),'
       'invitee:profiles!group_invitations_invitee_id_fkey(*)';
+  static const _requestTimeout = Duration(seconds: 15);
 
   @override
   Future<List<GroupInvitationModel>> listMyPendingInvitations() async {
     final user = _client.auth.currentUser;
     if (user == null) return const [];
+    try {
+      final response = await _client
+          .rpc('list_my_pending_invitations')
+          .timeout(_requestTimeout);
+      final rows = List<Map<String, dynamic>>.from(
+        (response as List).map((row) => Map<String, dynamic>.from(row as Map)),
+      );
+      return rows.map(GroupInvitationModel.fromJson).toList(growable: false);
+    } on PostgrestException catch (error) {
+      if (error.code != 'PGRST202' && error.code != '42883') rethrow;
+      return _listMyPendingInvitationsDirectly(user.id);
+    }
+  }
+
+  Future<List<GroupInvitationModel>> _listMyPendingInvitationsDirectly(
+    String userId,
+  ) async {
     final rows = await _client
         .from('group_invitations')
         .select(_select)
-        .eq('invitee_id', user.id)
+        .eq('invitee_id', userId)
         .eq('status', 'pending')
         .gt('expires_at', DateTime.now().toUtc().toIso8601String())
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .timeout(_requestTimeout);
     return rows.map(GroupInvitationModel.fromJson).toList(growable: false);
   }
 
@@ -58,7 +79,8 @@ class SupabaseInvitationRepository implements InvitationRepository {
         .eq('group_id', groupId)
         .eq('status', 'pending')
         .gt('expires_at', DateTime.now().toUtc().toIso8601String())
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .timeout(_requestTimeout);
     return rows.map(GroupInvitationModel.fromJson).toList(growable: false);
   }
 
@@ -157,4 +179,4 @@ final groupInvitationsProvider = FutureProvider.autoDispose
 final userSearchProvider = FutureProvider.autoDispose
     .family<List<ProfileModel>, String>((ref, query) {
       return ref.watch(invitationRepositoryProvider).searchUsers(query);
-    });
+});
